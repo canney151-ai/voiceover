@@ -1,0 +1,69 @@
+services:
+  voiceover:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: voiceover:latest
+    container_name: voiceover
+    restart: "no"
+    environment:
+      - WAYLAND_DISPLAY
+      - XDG_RUNTIME_DIR
+      - DISPLAY
+      - DBUS_SESSION_BUS_ADDRESS
+      - PULSE_SERVER=unix:${XDG_RUNTIME_DIR}/pulse/native
+      - PULSE_COOKIE=/root/.config/pulse/cookie
+      - NO_AT_BRIDGE=1
+      - PYTHONUNBUFFERED=1
+      # Force X11 backend so set_keep_above() works (GTK4 layer-shell not
+      # supported for arbitrary clients on GNOME Shell)
+      - GDK_BACKEND=x11
+      # Use Vulkan renderer — avoids a GTK4 crash when libGLESv2 is missing
+      - GSK_RENDERER=vulkan
+      # Point ydotool at the host daemon socket (started by 'make run')
+      - YDOTOOL_SOCKET=${XDG_RUNTIME_DIR}/.ydotool_socket
+      # X11 auth — XAUTHORITY on a GNOME Wayland session is the mutter
+      # XWayland auth file; mount it at a stable path inside the container
+      - XAUTHORITY=/root/.Xauthority
+      - VOICEOVER_MODEL=${VOICEOVER_MODEL:-large-v3-turbo}
+      - VOICEOVER_LANGUAGE=${VOICEOVER_LANGUAGE:-en}
+      - WHISPER_BIN=/usr/local/bin/whisper-cli
+      - MODELS_DIR=/app/models
+    volumes:
+      # Host machine identity and D-Bus session bus
+      - /etc/machine-id:/etc/machine-id:ro
+      - ${XDG_RUNTIME_DIR}/bus:${XDG_RUNTIME_DIR}/bus
+      # Wayland display socket (kept for audio; GTK uses X11)
+      - ${XDG_RUNTIME_DIR}/wayland-0:${XDG_RUNTIME_DIR}/wayland-0:ro
+      # PipeWire audio socket
+      - ${XDG_RUNTIME_DIR}/pipewire-0:${XDG_RUNTIME_DIR}/pipewire-0
+      # PulseAudio compat socket (PipeWire provides this on Fedora)
+      - ${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse
+      # PulseAudio auth cookie (needed by libpulse)
+      - ${HOME}/.config/pulse/cookie:/root/.config/pulse/cookie:ro
+      # ydotool daemon socket (host daemon started by 'make run')
+      - ${XDG_RUNTIME_DIR}/.ydotool_socket:${XDG_RUNTIME_DIR}/.ydotool_socket
+      # X11 socket and auth for GDK_BACKEND=x11
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${XAUTHORITY}:/root/.Xauthority:ro
+      # AMD GPU for Vulkan acceleration
+      - /dev/dri:/dev/dri
+      # Persistent model storage
+      - voiceover-models:/app/models
+      # User config (read-only)
+      - ./config:/app/config:ro
+    group_add:
+      - video
+      - audio
+    security_opt:
+      - no-new-privileges:true
+      - label=disable
+    network_mode: none
+
+volumes:
+  voiceover-models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${VOICEOVER_MODELS_DIR}

@@ -1,0 +1,47 @@
+# Podman Quadlet unit — install with: make install-systemd
+# Docs: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+
+[Unit]
+Description=VoiceOver — local voice dictation
+After=graphical-session.target
+
+[Container]
+Image=localhost/voiceover:latest
+ContainerName=voiceover
+
+# Display and audio
+Environment=WAYLAND_DISPLAY=%E{WAYLAND_DISPLAY}
+Environment=XDG_RUNTIME_DIR=%E{XDG_RUNTIME_DIR}
+Environment=DISPLAY=%E{DISPLAY}
+Environment=PULSE_SERVER=unix:%E{XDG_RUNTIME_DIR}/pulse/native
+
+# App settings (override here or in ~/.config/containers/systemd/voiceover.env)
+Environment=VOICEOVER_MODEL=large-v3-turbo
+Environment=VOICEOVER_LANGUAGE=en
+
+# Wayland socket (read-only)
+Volume=%E{XDG_RUNTIME_DIR}/wayland-0:%E{XDG_RUNTIME_DIR}/wayland-0:ro
+# PipeWire + PulseAudio compat sockets
+Volume=%E{XDG_RUNTIME_DIR}/pipewire-0:%E{XDG_RUNTIME_DIR}/pipewire-0
+Volume=%E{XDG_RUNTIME_DIR}/pulse:%E{XDG_RUNTIME_DIR}/pulse
+# AMD GPU for Vulkan
+Volume=/dev/dri:/dev/dri
+AddDevice=/dev/dri
+# Models and config
+Volume=%h/.local/share/voiceover/models:/app/models
+Volume=%h/.config/voiceover:/app/config:ro
+
+# Uncomment if wtype fails — requires: make setup-uinput
+# AddDevice=/dev/uinput
+# Volume=/tmp/.ydotool_socket:/tmp/.ydotool_socket
+
+Group=video
+Group=audio
+NoNewPrivileges=true
+Network=none
+
+[Service]
+Restart=no
+
+[Install]
+WantedBy=default.target

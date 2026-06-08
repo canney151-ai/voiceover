@@ -1,0 +1,20 @@
+# VoiceOver configuration
+# Override any of these values; all have sensible defaults.
+
+# Whisper model name (without ggml- prefix and .bin suffix)
+# Options: tiny, base, small, medium, large-v3, large-v3-turbo
+model = "large-v3-turbo"
+
+# Spoken language — "auto" for auto-detect (slower)
+language = "en"
+
+[audio]
+# VAD aggressiveness: 0 (least) – 3 (most aggressive at filtering non-speech)
+vad_aggressiveness = 2
+
+# Seconds of silence before the current utterance is sent for transcription
+silence_duration = 0.8
+
+[transcriber]
+# whisper.cpp CPU threads (set to 0 for auto)
+threads = 4

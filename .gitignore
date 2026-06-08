@@ -1,0 +1,18 @@
+# environment / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# models (large binaries — stored in named volume, not repo)
+models/
+*.bin
+*.gguf
+
+# editor / OS
+.DS_Store
+*.swp
+*.swo
