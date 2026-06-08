@@ -1,0 +1,23 @@
+[Unit]
+Description=VoiceOver — local voice dictation
+# Wait until GNOME session is fully up so DISPLAY, XAUTHORITY, and
+# XDG_RUNTIME_DIR are all set in the user environment
+After=graphical-session.target
+
+[Service]
+Type=forking
+WorkingDirectory=%h/coding-projects/voiceover
+
+# Start ydotoold if not already running, then launch the container
+ExecStartPre=/bin/bash -c 'pgrep -x ydotoold >/dev/null || (nohup ydotoold >/dev/null 2>&1 & sleep 0.5)'
+ExecStart=/usr/bin/podman-compose up -d
+ExecStop=/usr/bin/podman-compose down
+
+# Pass the model storage path expected by compose.yml
+Environment=VOICEOVER_MODELS_DIR=%h/.local/share/voiceover/models
+
+RemainAfterExit=yes
+Restart=no
+
+[Install]
+WantedBy=graphical-session.target

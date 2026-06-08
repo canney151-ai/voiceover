@@ -1,4 +1,4 @@
-.PHONY: build run stop restart logs shell download-model install-systemd setup-uinput
+.PHONY: build run stop restart logs shell download-model install-systemd autostart setup-uinput
 
 IMAGE   := voiceover
 MODEL   ?= large-v3-turbo
@@ -50,6 +50,15 @@ install-systemd:
 	@echo "  systemctl --user start voiceover"
 	@echo "  systemctl --user stop  voiceover"
 	@echo "  systemctl --user enable voiceover  # start on login"
+
+# Enable autostart on login via systemd user service
+autostart:
+	mkdir -p ~/.config/systemd/user
+	sed "s|%h|$(HOME)|g" systemd/voiceover.service > ~/.config/systemd/user/voiceover.service
+	systemctl --user daemon-reload
+	systemctl --user enable --now voiceover.service
+	@echo "VoiceOver will now start automatically on login."
+	@echo "To disable: systemctl --user disable voiceover.service"
 
 # One-time: allow current user to write to /dev/uinput (for ydotool fallback)
 setup-uinput:
