@@ -74,6 +74,20 @@ Copy `.env.example` to `.env` and set:
 | `VOICEOVER_MODEL` | Model name (default: `large-v3-turbo`) |
 | `VOICEOVER_LANGUAGE` | Language code (default: `en`) |
 
+## Autostart on login
+
+To have VoiceOver start automatically when you log in to GNOME:
+
+```bash
+make autostart
+```
+
+This installs and enables a systemd user service that starts after your graphical session is ready. To disable it:
+
+```bash
+systemctl --user disable voiceover.service
+```
+
 ## Architecture
 
 ```
