@@ -3,7 +3,7 @@
 
 # Whisper model name (without ggml- prefix and .bin suffix)
 # Options: tiny, base, small, medium, large-v3, large-v3-turbo
-model = "large-v3-turbo"
+model = "small"
 
 # Spoken language — "auto" for auto-detect (slower)
 language = "en"
@@ -13,7 +13,13 @@ language = "en"
 vad_aggressiveness = 2
 
 # Seconds of silence before the current utterance is sent for transcription
-silence_duration = 0.8
+silence_duration = 0.45
+
+# Maximum seconds before a long utterance is force-flushed to Whisper
+max_segment_duration = 6.0
+
+# Fraction of recent frames that must look like speech before a segment starts
+speech_start_ratio = 0.6
 
 [transcriber]
 # whisper.cpp CPU threads (set to 0 for auto)

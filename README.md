@@ -26,7 +26,7 @@ Everything runs in a rootless Podman container. Only the `ydotoold` daemon runs 
 cp .env.example .env
 # Set VOICEOVER_MODELS_DIR to a directory where models will be stored
 
-# 2. Download a Whisper model (large-v3-turbo is the default)
+# 2. Download a Whisper model (`small` is the default for lower latency)
 make download-model
 
 # 3. Build the container image
@@ -51,18 +51,21 @@ The overlay window appears in the top-right corner. Click the microphone icon to
 
 ## Configuration
 
-Edit `config/settings.toml` to change model, language, VAD aggressiveness, and silence duration.
+Edit `config/settings.toml` to change model, language, VAD aggressiveness, and segmentation.
 
 ```toml
-model    = "large-v3-turbo"
+model    = "small"
 language = "en"
 
 [audio]
 vad_aggressiveness = 2
-silence_duration   = 0.8
+silence_duration   = 0.45
+max_segment_duration = 6.0
+speech_start_ratio = 0.6
 ```
 
 Available models: `tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`
+For dictation, `small` is a better default. Move up to `medium` or `large-v3-turbo` only if you need higher accuracy and can tolerate more latency.
 
 ## Environment variables
 
@@ -71,7 +74,7 @@ Copy `.env.example` to `.env` and set:
 | Variable | Description |
 |----------|-------------|
 | `VOICEOVER_MODELS_DIR` | Host path where model `.bin` files are stored |
-| `VOICEOVER_MODEL` | Model name (default: `large-v3-turbo`) |
+| `VOICEOVER_MODEL` | Model name (default: `small`) |
 | `VOICEOVER_LANGUAGE` | Language code (default: `en`) |
 
 ## Autostart on login

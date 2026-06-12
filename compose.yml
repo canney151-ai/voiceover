@@ -18,8 +18,9 @@ services:
       # Force X11 backend so set_keep_above() works (GTK4 layer-shell not
       # supported for arbitrary clients on GNOME Shell)
       - GDK_BACKEND=x11
-      # Use Vulkan renderer — avoids a GTK4 crash when libGLESv2 is missing
-      - GSK_RENDERER=vulkan
+      # Keep GTK off Vulkan; whisper.cpp still uses Vulkan independently for
+      # transcription.
+      - GSK_RENDERER=cairo
       # Point ydotool at the host daemon socket (started by 'make run')
       - YDOTOOL_SOCKET=${XDG_RUNTIME_DIR}/.ydotool_socket
       # X11 auth — XAUTHORITY on a GNOME Wayland session is the mutter

@@ -16,13 +16,28 @@ class TextInjector:
         text = text.strip() + ' '
         try:
             if self._backend == 'wtype':
-                subprocess.run(['wtype', '--', text], check=False, timeout=5)
-            elif self._backend == 'ydotool':
-                subprocess.run(
-                    ['ydotool', 'type', '--delay=250', '--key-delay=12', '--', text],
+                result = subprocess.run(
+                    ['wtype', '--', text],
                     check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+            elif self._backend == 'ydotool':
+                result = subprocess.run(
+                    ['ydotool', 'type', '--key-delay=12', '--', text],
+                    check=False,
+                    capture_output=True,
+                    text=True,
                     timeout=10,
                 )
+            else:
+                return
+            if result.returncode != 0:
+                print(f'[injector] {self._backend} failed with exit code {result.returncode}')
+                message = (result.stderr or result.stdout).strip()
+                if message:
+                    print(message)
         except Exception as e:
             print(f'[injector] error: {e}')
 

@@ -4,7 +4,6 @@ import threading
 import wave
 from collections import deque
 
-import numpy as np
 import sounddevice as sd
 import webrtcvad
 
@@ -14,18 +13,25 @@ FRAME_MS = 30
 FRAME_SAMPLES = int(SAMPLE_RATE * FRAME_MS / 1000)  # 480 samples per frame
 FRAME_BYTES = FRAME_SAMPLES * 2                       # int16 = 2 bytes
 
-# How many consecutive silent frames end an utterance
-_SILENCE_FRAMES_DEFAULT = int(0.8 * 1000 / FRAME_MS)  # ~27 frames @ 800ms
-
 # Ring buffer of frames kept before speech starts (padding)
 _PADDING_FRAMES = int(300 / FRAME_MS)  # 10 frames = 300ms
 
 
 class AudioCapture:
-    def __init__(self, on_segment, vad_aggressiveness=2, silence_duration=0.8, device=None):
+    def __init__(
+        self,
+        on_segment,
+        vad_aggressiveness=2,
+        silence_duration=0.45,
+        max_segment_duration=6.0,
+        speech_start_ratio=0.6,
+        device=None,
+    ):
         self._on_segment = on_segment
         self._vad = webrtcvad.Vad(vad_aggressiveness)
-        self._silence_frames = int(silence_duration * 1000 / FRAME_MS)
+        self._silence_frames = max(1, int(silence_duration * 1000 / FRAME_MS))
+        self._max_segment_frames = max(1, int(max_segment_duration * 1000 / FRAME_MS))
+        self._speech_start_ratio = min(max(speech_start_ratio, 0.1), 1.0)
         self._q = queue.Queue()
         self._active = False
         self._stream = None
@@ -83,6 +89,8 @@ class AudioCapture:
     # ----------------------------------------------------------------- private
 
     def _audio_cb(self, indata, frames, time_info, status):
+        if status:
+            print(f'[audio] callback status: {status}')
         if self._active:
             self._q.put(bytes(indata))
 
@@ -106,13 +114,17 @@ class AudioCapture:
         if not self._triggered:
             self._ring.append((frame, is_speech))
             voiced = sum(1 for _, s in self._ring if s)
-            if voiced >= 0.9 * len(self._ring):
+            required = max(3, int(len(self._ring) * self._speech_start_ratio))
+            if len(self._ring) >= 3 and voiced >= required:
                 self._triggered = True
                 self._buf = [f for f, _ in self._ring]
                 self._ring.clear()
                 self._silent = 0
         else:
             self._buf.append(frame)
+            if len(self._buf) >= self._max_segment_frames:
+                self._flush()
+                return
             if is_speech:
                 self._silent = 0
             else:
